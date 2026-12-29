@@ -224,6 +224,13 @@ export class InnerNaviBar extends React.PureComponent {
     };
 
     _onButtonsLayoutChanged = (lowerType, { nativeEvent: { layout: { width } } }) => {
+        // 同值守卫：宽度未变化时不 setState。Fabric 下 onLayout 会随布局重算
+        // 重复派发，无条件 setState 会形成 setState → re-render → 布局重算
+        // → onLayout 再派发的嵌套更新循环，超过 React 上限抛
+        // "Maximum update depth exceeded"（Sentry 43868 线上 fatal）。
+        if (this.state[lowerType] === width) {
+            return;
+        }
         this.setState({
             [lowerType]: width
         });
